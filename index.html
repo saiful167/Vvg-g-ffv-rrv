@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAIFUL VOX | FINAL FIX</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Syncopate:wght@700&family=Outfit:wght@400;900&display=swap');
+        body { background: #050505; color: #fff; font-family: 'Outfit', sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+        .glass { background: rgba(15, 15, 15, 0.98); border: 1px solid rgba(255, 255, 255, 0.1); width: 330px; border-radius: 45px; padding: 40px; }
+        .dial-pad button { background: #151515; height: 58px; width: 58px; border-radius: 50%; font-size: 1.4rem; font-weight: 800; transition: 0.2s; }
+        .dial-pad button:active { background: #222; transform: scale(0.9); }
+        .call-btn { background: #10b981; box-shadow: 0 0 20px rgba(16, 185, 129, 0.3); }
+        .end-btn { background: #ef4444; display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="glass shadow-2xl text-center">
+        <h1 style="font-family: 'Syncopate';" class="text-xl font-bold italic mb-6">SAIFUL <span class="text-green-500">VOX</span></h1>
+        
+        <input id="numBox" type="text" placeholder="Enter Number" class="w-full bg-transparent text-3xl font-black text-center outline-none mb-8 tracking-widest">
+        <p id="info" class="text-[9px] uppercase tracking-widest text-gray-500 mb-6 font-bold italic">System Ready</p>
+
+        <div class="grid grid-cols-3 gap-4 dial-pad mb-8 px-2">
+            <button onclick="p('1')">1</button><button onclick="p('2')">2</button><button onclick="p('3')">3</button>
+            <button onclick="p('4')">4</button><button onclick="p('5')">5</button><button onclick="p('6')">6</button>
+            <button onclick="p('7')">7</button><button onclick="p('8')">8</button><button onclick="p('9')">9</button>
+            <button onclick="p('*')" class="text-green-500">*</button><button onclick="p('0')">0</button><button onclick="p('#')" class="text-green-500">#</button>
+        </div>
+
+        <div class="flex flex-col items-center gap-4">
+            <button id="callNow" onclick="runFlow()" class="call-btn h-16 w-16 rounded-full flex items-center justify-center text-2xl text-white"><i class="fas fa-phone"></i></button>
+            <button id="hangUp" onclick="location.reload()" class="end-btn h-16 w-16 rounded-full flex items-center justify-center text-2xl text-white"><i class="fas fa-phone-slash"></i></button>
+            <button onclick="document.getElementById('numBox').value=''" class="text-[9px] text-gray-700 uppercase mt-2">Clear</button>
+        </div>
+    </div>
+
+    <script>
+        function p(v) { document.getElementById('numBox').value += v; }
+
+        async function runFlow() {
+            const num = document.getElementById('numBox').value;
+            const info = document.getElementById('info');
+            if(!num) return;
+
+            info.innerText = "Connecting API...";
+            // সরাসরি ফেচ করার চেষ্টা, যেহেতু ব্রাউজারে আইডি আসে
+            const url1 = `https://ievaphone.com/webRtc/requestCall?phone=${num}&domain=IEVAPHONE&paidCall=false&fgp=20297160f381c5f9ebe5098a5cc29908`;
+
+            try {
+                // ১ম রিকোয়েস্ট: আইডি নেওয়া
+                const res1 = await fetch(url1, { headers: { "X-Requested-With": "XMLHttpRequest" } });
+                const data1 = await res1.json();
+                const cid = data1.callID;
+
+                if (cid) {
+                    info.innerText = "ID: " + cid.split('-')[0] + "...";
+                    
+                    // ২য় রিকোয়েস্ট: doCall (আপনার ডাটা অনুযায়ী)
+                    await fetch('https://ievaphone.com/webRtc/doCall', {
+                        method: 'POST',
+                        headers: { 
+                            "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+                            "X-Requested-With": "XMLHttpRequest"
+                        },
+                        body: `sdp=v%3D0%0D%0Ao%3Dmozilla...&callId=${cid}`
+                    });
+
+                    // ৩য় ধাপ: পিং স্টার্ট করা
+                    document.getElementById('callNow').style.display = 'none';
+                    document.getElementById('hangUp').style.display = 'flex';
+                    info.innerText = "Call in Progress...";
+                    info.classList.add("text-green-500");
+
+                    setInterval(() => {
+                        fetch(`https://ievaphone.com/webRtc/ping?talking=true&callId=${cid}`, {
+                            headers: { "X-Requested-With": "XMLHttpRequest" }
+                        });
+                    }, 5000);
+
+                } else {
+                    info.innerText = "FAILED: " + (data1.errorCode || "No Response");
+                }
+            } catch (e) {
+                info.innerText = "Network Error - Try Again";
+                console.error(e);
+            }
+        }
+    </script>
+</body>
+</html>
+
